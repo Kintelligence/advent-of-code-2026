@@ -4,24 +4,18 @@ extern crate shared;
 
 pub const _INPUT: &'static str = include_str!("_input.txt");
 
-fn parse(input: &str) -> Vec<usize> {
-    input
-        .lines()
-        .map(|line| line.bytes().next_number().unwrap())
-        .collect()
-}
-
-fn map(ids: &Vec<usize>) -> Vec<usize> {
-    let mut counts: Vec<usize> = vec![0; 1000];
-    for &id in ids {
-        counts[id] += 1;
+fn map(input: &str) -> Vec<u16> {
+    let mut counts: Vec<u16> = vec![0; 1000];
+    for line in input.lines() {
+        let mut bytes = line.bytes();
+        let i: usize = bytes.next_number().unwrap();
+        counts[i] += 1;
     }
     counts
 }
 
 pub fn part_1(_input: &str) -> Solution {
-    let ids = parse(_input);
-    let list = map(&ids);
+    let list = map(_input);
     list.iter()
         .enumerate()
         .filter(|&a| *a.1 != 0)
@@ -47,12 +41,7 @@ mod part_1_tests {
 }
 
 pub fn part_2(_input: &str) -> Solution {
-    let ids = parse(_input);
-    solve_2(ids).into()
-}
-
-fn solve_2(ids: Vec<usize>) -> usize {
-    let list = map(&ids);
+    let list = map(_input);
     list.iter()
         .enumerate()
         .filter(|&a| *a.1 != 0)
@@ -61,7 +50,8 @@ fn solve_2(ids: Vec<usize>) -> usize {
         .0
         .iter()
         .map(|&a| a.0)
-        .product()
+        .product::<usize>()
+        .into()
 }
 
 #[cfg(test)]
