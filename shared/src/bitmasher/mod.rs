@@ -1,7 +1,4 @@
-use std::{
-    marker::PhantomData,
-    ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, Not},
-};
+use std::marker::PhantomData;
 
 pub struct BitMasher<T> {
     frame_size: u8,
@@ -20,7 +17,7 @@ impl BitMasher<u128> {
 
     #[inline]
     pub fn frame_mask(&self, i: u8) -> u128 {
-        self.frame_shift(((1u128 << (self.frame_size + 1)) - 1), i)
+        self.frame_shift((1u128 << (self.frame_size + 1)) - 1, i)
     }
 
     #[inline]
