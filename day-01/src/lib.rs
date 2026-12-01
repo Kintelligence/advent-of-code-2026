@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use shared::{parse::Parsable, *};
 
 extern crate shared;
@@ -13,20 +11,7 @@ fn parse(input: &str) -> Vec<usize> {
         .collect()
 }
 
-fn count_ids(ids: &Vec<usize>) -> Vec<(usize, usize)> {
-    let mut map: HashMap<usize, usize> = HashMap::new();
-
-    for id in ids {
-        if let Some(count) = map.get_mut(id) {
-            *count += 1;
-        } else {
-            map.insert(*id, 1);
-        }
-    }
-    map.iter().map(|a| (*a.0, *a.1)).collect()
-}
-
-fn vec_count_ids(ids: &Vec<usize>) -> Vec<usize> {
+fn map(ids: &Vec<usize>) -> Vec<usize> {
     let mut counts: Vec<usize> = vec![0; 1000];
     for &id in ids {
         counts[id] += 1;
@@ -36,20 +21,17 @@ fn vec_count_ids(ids: &Vec<usize>) -> Vec<usize> {
 
 pub fn part_1(_input: &str) -> Solution {
     let ids = parse(_input);
-    solve_1(ids).into()
-}
-
-fn solve_1(ids: Vec<usize>) -> usize {
-    let list = vec_count_ids(&ids);
+    let list = map(&ids);
     list.iter()
-        .filter(|&&a| a != 0)
         .enumerate()
+        .filter(|&a| *a.1 != 0)
         .collect::<Vec<_>>()
-        .select_nth_unstable_by(2, |a, b| a.1.cmp(b.1))
-        .2
+        .select_nth_unstable_by(3, |a, b| b.1.cmp(a.1))
+        .0
         .iter()
         .map(|&a| a.0)
-        .product()
+        .product::<usize>()
+        .into()
 }
 
 #[cfg(test)]
@@ -70,13 +52,13 @@ pub fn part_2(_input: &str) -> Solution {
 }
 
 fn solve_2(ids: Vec<usize>) -> usize {
-    let list = vec_count_ids(&ids);
+    let list = map(&ids);
     list.iter()
-        .filter(|&&a| a != 0)
         .enumerate()
+        .filter(|&a| *a.1 != 0)
         .collect::<Vec<_>>()
-        .select_nth_unstable_by(2, |a, b| b.1.cmp(a.1))
-        .2
+        .select_nth_unstable_by(3, |a, b| a.1.cmp(b.1))
+        .0
         .iter()
         .map(|&a| a.0)
         .product()
