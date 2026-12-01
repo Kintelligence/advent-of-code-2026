@@ -1,31 +1,42 @@
-use shared::{parse::Parsable, *};
+use shared::{Solution::None, parse::Parsable, *};
 
 extern crate shared;
 
 pub const _INPUT: &'static str = include_str!("_input.txt");
 
-fn map(input: &str) -> Vec<u16> {
-    let mut counts: Vec<u16> = vec![0; 1000];
-    for line in input.lines() {
-        let mut bytes = line.bytes();
-        let i: usize = bytes.next_number().unwrap();
-        counts[i] += 1;
-    }
-    counts
-}
-
 pub fn part_1(_input: &str) -> Solution {
-    let list = map(_input);
-    list.iter()
-        .enumerate()
-        .filter(|&a| *a.1 != 0)
-        .collect::<Vec<_>>()
-        .select_nth_unstable_by(3, |a, b| b.1.cmp(a.1))
-        .0
-        .iter()
-        .map(|&a| a.0)
-        .product::<usize>()
-        .into()
+    let mut set = [0usize; 3];
+    let mut min = 0;
+    let mut counts: Vec<u16> = vec![0; 1000];
+
+    let mut bytes = _input.bytes();
+    while let Some(i) = Parsable::<usize>::next_number(&mut bytes) {
+        counts[i] += 1;
+
+        if set.contains(&i) {
+            min = 0;
+            if counts[set[1]] < counts[set[min]] {
+                min = 1;
+            }
+            if counts[set[2]] < counts[set[min]] {
+                min = 2;
+            }
+        } else {
+            let count = counts[i];
+            if counts[set[min]] < count {
+                set[min] = i;
+                min = 0;
+                if counts[set[1]] < counts[set[min]] {
+                    min = 1;
+                }
+                if counts[set[2]] < counts[set[min]] {
+                    min = 2;
+                }
+            }
+        }
+    }
+
+    set.iter().product::<usize>().into()
 }
 
 #[cfg(test)]
@@ -41,8 +52,14 @@ mod part_1_tests {
 }
 
 pub fn part_2(_input: &str) -> Solution {
-    let list = map(_input);
-    list.iter()
+    let mut counts: Vec<u16> = vec![0; 1000];
+
+    let mut bytes = _input.bytes();
+    while let Some(i) = Parsable::<usize>::next_number(&mut bytes) {
+        counts[i] += 1;
+    }
+    counts
+        .iter()
         .enumerate()
         .filter(|&a| *a.1 != 0)
         .collect::<Vec<_>>()
