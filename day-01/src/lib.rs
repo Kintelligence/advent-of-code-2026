@@ -34,12 +34,11 @@ pub fn part_1(_input: &str) -> Solution {
 fn solve_1(ids: Vec<u32>) -> u32 {
     let map = count_ids(ids);
     let mut list: Vec<(&u32, &u32)> = map.iter().collect();
-    list.sort_unstable_by_key(|a| a.1);
-    list.iter()
-        .rev()
-        .take(3)
+    list.select_nth_unstable_by_key(2, |a| a.1)
+        .2
+        .iter()
         .map(|&a| *a.0)
-        .fold(1, |acc, x| acc * x)
+        .product()
 }
 
 #[cfg(test)]
@@ -61,8 +60,11 @@ pub fn part_2(_input: &str) -> Solution {
 fn solve_2(ids: Vec<u32>) -> u32 {
     let map = count_ids(ids);
     let mut list: Vec<(&u32, &u32)> = map.iter().collect();
-    list.sort_unstable_by_key(|a| a.1);
-    list.iter().take(3).map(|&a| *a.0).fold(1, |acc, x| acc * x)
+    list.select_nth_unstable_by(2, |&a, &b| b.1.cmp(a.1))
+        .2
+        .iter()
+        .map(|&a| *a.0)
+        .product()
 }
 
 #[cfg(test)]
