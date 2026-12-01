@@ -13,25 +13,18 @@ pub fn part_1(_input: &str) -> Solution {
     while let Some(i) = Parsable::<usize>::next_number(&mut bytes) {
         counts[i] += 1;
 
-        if set.contains(&i) {
+        let in_set = set.contains(&i);
+        if counts[set[min]] < counts[i] || in_set {
+            if !in_set {
+                set[min] = i;
+            }
+
             min = 0;
             if counts[set[1]] < counts[set[min]] {
                 min = 1;
             }
             if counts[set[2]] < counts[set[min]] {
                 min = 2;
-            }
-        } else {
-            let count = counts[i];
-            if counts[set[min]] < count {
-                set[min] = i;
-                min = 0;
-                if counts[set[1]] < counts[set[min]] {
-                    min = 1;
-                }
-                if counts[set[2]] < counts[set[min]] {
-                    min = 2;
-                }
             }
         }
     }
