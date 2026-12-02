@@ -1,4 +1,4 @@
-use shared::{Solution::None, parse::Parsable, *};
+use shared::{parse::Parsable, *};
 
 extern crate shared;
 
@@ -18,14 +18,8 @@ pub fn part_1(_input: &str) -> Solution {
             if !in_set {
                 set[min] = i;
             }
-
-            min = 0;
-            if counts[set[1]] < counts[set[min]] {
-                min = 1;
-            }
-            if counts[set[2]] < counts[set[min]] {
-                min = 2;
-            }
+            min = (counts[set[1]] < counts[set[0]]) as usize
+                + (counts[set[2]] < counts[set[1]]) as usize;
         }
     }
 

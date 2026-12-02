@@ -159,6 +159,7 @@ pub fn total(time: Duration) {
 pub fn day_name(day: u32) -> &'static str {
     match day {
         1 => "Dusty Shed",
+        2 => "Fulminating Farmland",
         _ => "Unknown",
     }
 }
