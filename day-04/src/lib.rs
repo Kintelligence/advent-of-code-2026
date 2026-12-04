@@ -7,22 +7,18 @@ pub const _INPUT: &'static str = include_str!("_input.txt");
 pub fn part_1(_input: &str) -> Solution {
     let mut sum = 0;
     for line in _input.lines() {
-        let (barcode, instructions) = parse(line);
-        sum += solve(&instructions, &barcode);
+        let barcode = parse(line);
+        sum += solve(&barcode);
     }
     sum.into()
 }
 
-fn parse(input: &str) -> (Vec<Option<u8>>, Vec<(usize, u8)>) {
+fn parse(input: &str) -> Vec<Option<u8>> {
     let mut barcode: Vec<Option<u8>> = Vec::new();
-    let mut instructions = Vec::new();
 
-    let mut bytes = input
-        .bytes()
-        .filter(|a| !a.is_ascii_whitespace())
-        .enumerate();
-    while let Some((index, byte)) = bytes.next() {
-        let parse = match byte {
+    let mut bytes = input.bytes().filter(|a| !a.is_ascii_whitespace());
+    while let Some(byte) = bytes.next() {
+        barcode.push(match byte {
             b'r' => Some(0),
             b'o' => Some(1),
             b'y' => Some(2),
@@ -30,44 +26,34 @@ fn parse(input: &str) -> (Vec<Option<u8>>, Vec<(usize, u8)>) {
             b'b' => Some(4),
             b'v' => Some(5),
             _ => Option::None,
-        };
-
-        barcode.push(parse);
-        if let Some(value) = parse {
-            instructions.push((index, value));
-        }
+        });
     }
 
-    (barcode, instructions)
+    barcode
 }
 
-fn solve(instructions: &Vec<(usize, u8)>, barcode: &Vec<Option<u8>>) -> usize {
-    if instructions.len() <= 1 {
+fn solve(barcode: &Vec<Option<u8>>) -> usize {
+    if barcode.len() <= 1 {
         return 1;
     }
 
-    let start = instructions.len() - 1;
+    let start = barcode.len() - 1;
     let mut window_size = 1;
     loop {
         let mut index = start;
-        loop {
-            let mut failed = false;
+        'index: loop {
             if index == 0 {
                 return window_size;
             }
 
-            let current = instructions[index];
-            for i in (0..=current.0).rev().step_by(window_size) {
-                if let Some(other) = barcode[i] {
-                    if other != current.1 {
-                        failed = true;
-                        break;
+            if let Some(current) = barcode[index] {
+                for i in (0..=index).rev().step_by(window_size) {
+                    if let Some(other) = barcode[i] {
+                        if other != current {
+                            break 'index;
+                        }
                     }
                 }
-            }
-
-            if failed {
-                break;
             }
 
             index -= 1;
@@ -100,8 +86,8 @@ mod part_1_tests {
 }
 
 pub fn part_2(_input: &str) -> Solution {
-    let (barcode, instructions) = parse(&_input);
-    solve(&instructions, &barcode).into()
+    let barcode = parse(&_input);
+    solve(&barcode).into()
 }
 
 #[cfg(test)]
