@@ -160,6 +160,8 @@ pub fn day_name(day: u32) -> &'static str {
     match day {
         1 => "Dusty Shed",
         2 => "Fulminating Farmland",
+        3 => "Foggy Forest",
+        4 => "Perilous Pier",
         _ => "Unknown",
     }
 }
