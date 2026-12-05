@@ -185,7 +185,7 @@ mod part_2_tests {
     use test_case::test_case;
 
     #[test_case(include_str!("_test.txt"), 35332647)]
-    #[test_case(include_str!("_input.txt"), 35332647)]
+    #[test_case(include_str!("_input.txt"), 39659180)]
     fn example_input(input: &str, expected: usize) {
         assert_eq!(part_2(input), expected.into());
     }
