@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use shared::{
     misc::switching_state::SwitchingState,
     parse::{ParsableDigit, ToDigit},
@@ -14,8 +12,8 @@ pub const _INPUT: &'static str = include_str!("_input.txt");
 
 pub fn part_1(_input: &str) -> Solution {
     let operations = parse(_input);
-    let mut map = HashSet::new();
-    map.insert(0);
+    let mut map = [false; 1000];
+    map[0] = true;
     let mut state = SwitchingState::new(vec![0], Vec::new());
 
     for _ in 0..3 {
@@ -24,7 +22,8 @@ pub fn part_1(_input: &str) -> Solution {
         for &value in current.iter() {
             for operation in &operations {
                 let result = apply(value, operation);
-                if map.insert(result) {
+                if !map[result] {
+                    map[result] = true;
                     next.push(result);
                 }
             }
@@ -34,7 +33,12 @@ pub fn part_1(_input: &str) -> Solution {
         state.switch();
     }
 
-    map.iter().sum::<usize>().into()
+    map.iter()
+        .enumerate()
+        .filter(|x| *x.1)
+        .map(|x| x.0)
+        .sum::<usize>()
+        .into()
 }
 
 fn apply(input: usize, operation: &Operation) -> usize {
@@ -145,20 +149,26 @@ mod part_1_tests {
 
 pub fn part_2(_input: &str) -> Solution {
     let operations = parse(_input);
-    let mut map = HashSet::new();
-    map.insert(0);
+    let mut map = [false; 10000];
+    map[0] = true;
     let mut queue = vec![0];
 
     while let Some(value) = queue.pop() {
         for operation in &operations {
             let result = apply(value, operation);
-            if result < 10000 && map.insert(result) {
+            if result < 10000 && !map[result] {
+                map[result] = true;
                 queue.push(result);
             }
         }
     }
 
-    map.iter().sum::<usize>().into()
+    map.iter()
+        .enumerate()
+        .filter(|x| *x.1)
+        .map(|x| x.0)
+        .sum::<usize>()
+        .into()
 }
 
 #[cfg(test)]
