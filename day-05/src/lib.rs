@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use shared::{
+    misc::switching_state::SwitchingState,
     parse::{ParsableDigit, ToDigit},
     *,
 };
@@ -14,27 +15,23 @@ pub const _INPUT: &'static str = include_str!("_input.txt");
 pub fn part_1(_input: &str) -> Solution {
     let operations = parse(_input);
     let mut map = HashSet::new();
-    let (mut current, mut next) = (Vec::new(), Vec::new());
-
     map.insert(0);
-    current.push(0);
+    let mut state = SwitchingState::new(vec![0], Vec::new());
 
     for _ in 0..3 {
-        next.clear();
+        let (current, next) = state.states();
 
         for &value in current.iter() {
             for operation in &operations {
-                let x = apply(value, operation);
-                next.push(x);
+                let result = apply(value, operation);
+                if map.insert(result) {
+                    next.push(result);
+                }
             }
         }
 
         current.clear();
-        for &value in next.iter() {
-            if map.insert(value) {
-                current.push(value);
-            }
-        }
+        state.switch();
     }
 
     map.iter().sum::<usize>().into()
@@ -149,31 +146,25 @@ mod part_1_tests {
 pub fn part_2(_input: &str) -> Solution {
     let operations = parse(_input);
     let mut map = HashSet::new();
-    let (mut current, mut next) = (Vec::new(), Vec::new());
-
     map.insert(0);
-    current.push(0);
+    let mut state = SwitchingState::new(vec![0], Vec::new());
     let mut added = 1;
-    while added != 0 {
-        next.clear();
 
+    while added != 0 {
+        let (current, next) = state.states();
+        added = 0;
         for &value in current.iter() {
             for operation in &operations {
-                let x = apply(value, operation);
-                if x < 10000 {
-                    next.push(x);
+                let result = apply(value, operation);
+                if result < 10000 && map.insert(result) {
+                    next.push(result);
+                    added += 1;
                 }
             }
         }
 
         current.clear();
-        added = 0;
-        for &value in next.iter() {
-            if map.insert(value) {
-                current.push(value);
-                added += 1;
-            }
-        }
+        state.switch();
     }
 
     map.iter().sum::<usize>().into()
