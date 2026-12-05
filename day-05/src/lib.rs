@@ -151,26 +151,16 @@ pub fn part_2(_input: &str) -> Solution {
     let operations = parse(_input);
     let mut map = [false; 10000];
     map[0] = true;
-    let mut state = SwitchingState::new(vec![0], Vec::new());
-    let mut added = 1;
+    let mut queue = vec![0];
 
-    while added != 0 {
-        added = 0;
-        let (current, next) = state.states();
-
-        for &value in current.iter() {
-            for operation in &operations {
-                let result = apply(value, operation);
-                if result < 10000 && !map[result] {
-                    map[result] = true;
-                    next.push(result);
-                    added += 1;
-                }
+    while let Some(value) = queue.pop() {
+        for operation in &operations {
+            let result = apply(value, operation);
+            if result < 10000 && !map[result] {
+                map[result] = true;
+                queue.push(result);
             }
         }
-
-        current.clear();
-        state.switch();
     }
 
     map.iter()
