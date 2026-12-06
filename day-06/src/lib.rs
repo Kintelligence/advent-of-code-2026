@@ -119,17 +119,18 @@ mod part_1_tests {
 pub fn part_2(_input: &str) -> Solution {
     solve_2(
         _input,
+        [1, 2, 3],
         [
-            (1, IPoint::new(47, 30)),
-            (2, IPoint::new(29, 59)),
-            (3, IPoint::new(56, 35)),
+            IPoint::new(47, 30),
+            IPoint::new(29, 59),
+            IPoint::new(56, 35),
         ],
         2026,
     )
     .into()
 }
 
-fn solve_2(input: &str, known_coordinates: [(usize, IPoint); 3], target: usize) -> IPoint {
+fn solve_2(input: &str, real_ids: [usize; 3], real_points: [IPoint; 3], target: usize) -> IPoint {
     let (lights, mut translator) = parse(input);
     let mut points: Vec<Option<IPoint>> = vec![Option::None; lights.len()];
     let mut visited = vec![false; lights.len()];
@@ -184,23 +185,29 @@ fn solve_2(input: &str, known_coordinates: [(usize, IPoint); 3], target: usize) 
     }
 
     let target_point = points[translator.translate(target)].unwrap();
-    let reference_points =
-        known_coordinates.map(|(id, _)| points[translator.translate(id)].unwrap());
+    let virtual_points = real_ids.map(|id| points[translator.translate(id)].unwrap());
 
-    let x_dir = (reference_points[2].x - reference_points[0].x).is_positive();
-    let y_dir = (reference_points[1].y - reference_points[0].y).is_positive();
+    let virtual_delta = virtual_points[1] - virtual_points[0];
+    let real_delta = real_points[1] - real_points[0];
+    let offset = target_point - virtual_points[0];
+    let transformations = [
+        (1, 0, 1, 0),
+        (-1, 0, 1, 0),
+        (1, 0, -1, 0),
+        (-1, 0, -1, 0),
+        (0, 1, 0, 1),
+        (0, -1, 0, 1),
+        (0, 1, 0, -1),
+        (0, -1, 0, -1),
+    ];
 
-    let mut offset = target_point - reference_points[0];
-    if !x_dir {
-        offset.x *= -1;
+    for transformation in transformations {
+        if virtual_delta.transform(transformation) == real_delta {
+            return real_points[0] + offset.transform(transformation);
+        }
     }
-    if !y_dir {
-        offset.y *= -1;
-    }
 
-    dbg!(target_point, reference_points, offset);
-
-    known_coordinates[0].1 + offset
+    panic!("no solution found");
 }
 
 fn find_first_corner(candidates: &Vec<usize>, lights: &Vec<Light>) -> Option<usize> {
@@ -223,19 +230,20 @@ mod part_2_tests {
     fn example_input(input: &str, expected_x: isize, expected_y: isize) {
         let point = solve_2(
             input,
+            [1, 2, 3],
             [
-                (1, IPoint::new(11, 20)),
-                (1, IPoint::new(10, 22)),
-                (1, IPoint::new(12, 20)),
+                IPoint::new(11, 20),
+                IPoint::new(10, 22),
+                IPoint::new(12, 20),
             ],
             7,
         );
 
-        assert_eq!(point.x, expected_x);
-        assert_eq!(point.y, expected_y);
+        assert_eq!(point, IPoint::new(expected_x, expected_y).into());
     }
 
-    #[test_case(include_str!("_input.txt"), 20, 32)]
+    #[test_case(include_str!("_input.txt"), 74, 32)]
+    #[test_case(include_str!("_michael.txt"), 46, 37)]
     fn real_input(input: &str, expected_x: isize, expected_y: isize) {
         assert_eq!(part_2(input), IPoint::new(expected_x, expected_y).into());
     }

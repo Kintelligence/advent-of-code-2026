@@ -80,6 +80,13 @@ impl IPoint {
     pub fn cross(&self, other: IPoint) -> isize {
         self.x * other.y - self.y * other.x
     }
+
+    pub fn transform(&self, rhs: (isize, isize, isize, isize)) -> Self {
+        return IPoint::new(
+            self.x * rhs.0 + self.y * rhs.1,
+            self.y * rhs.2 + self.x * rhs.3,
+        );
+    }
 }
 
 pub struct OffsetPointsIter {
