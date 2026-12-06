@@ -169,6 +169,7 @@ pub fn day_name(day: u32) -> &'static str {
         3 => "Foggy Forest",
         4 => "Perilous Pier",
         5 => "Rhythmic Factory",
+        6 => "Obscured Airfield",
         _ => "Unknown",
     }
 }

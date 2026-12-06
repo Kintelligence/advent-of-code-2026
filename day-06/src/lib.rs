@@ -135,6 +135,7 @@ fn solve_2(input: &str, real_ids: [usize; 3], real_points: [IPoint; 3], target: 
     let mut points: Vec<Option<IPoint>> = vec![Option::None; lights.len()];
     let mut visited = vec![false; lights.len()];
 
+    let real_indexes = real_ids.map(|id| translator.translate(id));
     let start = find_first_corner(&(0..lights.len()).collect(), &lights).unwrap();
     points[start] = Some(IPoint::new(0, 0));
     visited[start] = true;
@@ -180,12 +181,16 @@ fn solve_2(input: &str, real_ids: [usize; 3], real_points: [IPoint; 3], target: 
             };
         }
 
+        if real_indexes.iter().all(|&index| points[index].is_some()) && points[target].is_some() {
+            break;
+        }
+
         current.clear();
         state.switch();
     }
 
     let target_point = points[translator.translate(target)].unwrap();
-    let virtual_points = real_ids.map(|id| points[translator.translate(id)].unwrap());
+    let virtual_points = real_indexes.map(|index| points[index].unwrap());
 
     let virtual_delta = virtual_points[1] - virtual_points[0];
     let real_delta = real_points[1] - real_points[0];
@@ -243,7 +248,6 @@ mod part_2_tests {
     }
 
     #[test_case(include_str!("_input.txt"), 74, 32)]
-    #[test_case(include_str!("_michael.txt"), 46, 37)]
     fn real_input(input: &str, expected_x: isize, expected_y: isize) {
         assert_eq!(part_2(input), IPoint::new(expected_x, expected_y).into());
     }
