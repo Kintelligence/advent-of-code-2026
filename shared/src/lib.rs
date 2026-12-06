@@ -19,6 +19,7 @@ pub enum Solution {
     Usize(usize),
     Str(String),
     Point(Point),
+    IPoint(IPoint),
     None,
 }
 
@@ -39,6 +40,7 @@ impl Display for Solution {
             Self::Usize(x) => x.fmt(f),
             Self::Str(x) => x.fmt(f),
             Self::Point(x) => x.fmt(f),
+            Self::IPoint(x) => x.fmt(f),
             Self::None => panic!("Cannot format NOTHING!"),
         }
     }
@@ -78,6 +80,7 @@ impl_from!(u128, U128);
 impl_from!(usize, Usize);
 impl_from!(String, Str);
 impl_from!(Point, Point);
+impl_from!(IPoint, IPoint);
 
 impl_from_ref!(i8, I8);
 impl_from_ref!(i16, I16);
@@ -92,6 +95,7 @@ impl_from_ref!(u64, U64);
 impl_from_ref!(u128, U128);
 impl_from_ref!(usize, Usize);
 impl_from_ref!(Point, Point);
+impl_from_ref!(IPoint, IPoint);
 
 impl From<&str> for Solution {
     fn from(sol: &str) -> Self {
@@ -113,6 +117,8 @@ where
 
 use colored::Colorize;
 use points::point::Point;
+
+use crate::points::ipoint::IPoint;
 
 pub fn execute(f: &dyn Fn(&str) -> Solution, input: &str, day: &str, name: &str) -> Duration {
     let start = Instant::now();
