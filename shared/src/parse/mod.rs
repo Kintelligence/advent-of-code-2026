@@ -11,6 +11,27 @@ impl ToDigit for u8 {
     }
 }
 
+pub trait ParseableUpperId: Iterator {
+    fn next_ascii_uppercase_id(&mut self) -> Option<usize>;
+}
+
+impl<T: Iterator<Item = u8>> ParseableUpperId for T {
+    fn next_ascii_uppercase_id(&mut self) -> Option<usize> {
+        let mut id: usize = 0;
+        while let Some(byte) = self.next() {
+            if byte.is_ascii_uppercase() {
+                id = id * 27 + (byte - (b'@')) as usize;
+            } else if id != 0 {
+                return Some(id);
+            }
+        }
+        if id != 0 {
+            return Some(id);
+        }
+        None
+    }
+}
+
 pub trait ParsableNonWhitespaceByte: Iterator {
     fn next_non_whitespace_byte(&mut self) -> Option<u8>;
 }
