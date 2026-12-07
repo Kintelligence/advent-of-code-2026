@@ -56,8 +56,9 @@ fn parse(input: &str) -> (Vec<Instruction>, Translator<usize>) {
     for line in input.lines() {
         let mut bytes = line.bytes();
         let id = bytes.next_ascii_uppercase_id().unwrap();
+        let index = add_id(id, &mut translator, &mut instructions);
 
-        let instruction = match bytes.nth(3).unwrap() {
+        instructions[index] = match bytes.nth(3).unwrap() {
             b'a' => Instruction::At(IPoint::new(
                 bytes.next_number().unwrap(),
                 bytes.next_number().unwrap(),
@@ -91,9 +92,6 @@ fn parse(input: &str) -> (Vec<Instruction>, Translator<usize>) {
                 )
             }
         };
-
-        let index = add_id(id, &mut translator, &mut instructions);
-        instructions[index] = instruction;
     }
 
     (instructions, translator)
@@ -137,18 +135,32 @@ pub fn part_2(_input: &str) -> Solution {
     let mut positions: Vec<Option<IPoint>> = vec![Option::None; instructions.len()];
     let target = translator.translate("X".bytes().next_ascii_uppercase_id().unwrap());
 
-    let instructions = expand(&instructions);
+    let xinstructions = expand(&instructions);
     let mut todo_list = Vec::new();
-    traverse(target, &instructions, &mut todo_list);
+    traverse(target, &xinstructions, &mut todo_list);
+
+    println!("{}", target);
+
+    for string in ["WK", "VWH"] {
+        let id = translator.translate(string.bytes().next_ascii_uppercase_id().unwrap());
+        println!("{} {:?} {:?}", id, xinstructions[id], instructions[id]);
+    }
+
+    dbg!(&translator.map);
+    dbg!(&instructions);
+    dbg!(&xinstructions);
 
     let mut x = 0;
     while todo_list.len() > 0 {
         x += 1;
-        dbg!(x);
+        if x > 30 {
+            break;
+        }
+
         let mut offset = 0;
         for i in 0..todo_list.len() {
             let index = todo_list[i - offset];
-            if locate(index, &instructions[index], &mut positions) {
+            if locate(index, &xinstructions[index], &mut positions) {
                 todo_list.remove(index);
                 offset += 1;
             }
@@ -243,7 +255,32 @@ mod part_2_tests {
     use test_case::test_case;
 
     #[test_case(include_str!("_input.txt"), 17193,13857)]
+    #[test_case(include_str!("_panda.txt"), 17193,13857)]
     fn example_input(input: &str, x: isize, y: isize) {
         assert_eq!(part_2(input), IPoint::new(x, y).into());
+    }
+
+    #[test_case(
+        "VWH is between WK and SWCJ
+    ",
+        "VWH",
+        "WK",
+        "SWCJ"
+    )]
+    fn ascii_test(a: &str, b: &str, c: &str, d: &str) {
+        let mut bytes = a.bytes();
+        assert_eq!(
+            bytes.next_ascii_uppercase_id(),
+            b.bytes().next_ascii_uppercase_id(),
+        );
+        bytes.nth(3);
+        assert_eq!(
+            bytes.next_ascii_uppercase_id(),
+            c.bytes().next_ascii_uppercase_id(),
+        );
+        assert_eq!(
+            bytes.next_ascii_uppercase_id(),
+            d.bytes().next_ascii_uppercase_id(),
+        );
     }
 }
