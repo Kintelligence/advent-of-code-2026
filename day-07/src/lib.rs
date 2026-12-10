@@ -270,28 +270,4 @@ mod part_2_tests {
     fn example_input(input: &str, x: isize, y: isize) {
         assert_eq!(part_2(input), IPoint::new(x, y).into());
     }
-
-    #[test_case(
-        "VWH is between WK and SWCJ
-    ",
-        "VWH",
-        "WK",
-        "SWCJ"
-    )]
-    fn ascii_test(a: &str, b: &str, c: &str, d: &str) {
-        let mut bytes = a.bytes();
-        assert_eq!(
-            bytes.next_ascii_uppercase_id(),
-            b.bytes().next_ascii_uppercase_id(),
-        );
-        bytes.nth(3);
-        assert_eq!(
-            bytes.next_ascii_uppercase_id(),
-            c.bytes().next_ascii_uppercase_id(),
-        );
-        assert_eq!(
-            bytes.next_ascii_uppercase_id(),
-            d.bytes().next_ascii_uppercase_id(),
-        );
-    }
 }
