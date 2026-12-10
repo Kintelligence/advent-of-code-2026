@@ -37,6 +37,10 @@ impl IPoint {
         IPoint { x, y }
     }
 
+    pub fn zero() -> Self {
+        IPoint { x: 0, y: 0 }
+    }
+
     pub fn checked_sub(&self, rhs: Self) -> Option<Self> {
         if let Some(x) = self.x.checked_sub(rhs.x) {
             if let Some(y) = self.y.checked_sub(rhs.y) {
