@@ -1,13 +1,9 @@
-use std::{
-    fs::File,
-    io::{BufReader, BufWriter, Read, Seek, Write},
-    path::Component::CurDir,
-    time::SystemTime,
-};
+use std::time::SystemTime;
 
 use shared::{
     misc::switching_state::SwitchingState,
     parse::{Parsable, ParsableWith},
+    range::IRange,
     *,
 };
 
@@ -20,7 +16,7 @@ pub fn part_1(_input: &str) -> Solution {
     run(2026, &commands).into()
 }
 
-fn run(seed: i64, commands: &Vec<Command>) -> i64 {
+fn run(seed: isize, commands: &Vec<Command>) -> isize {
     let mut acc = seed;
     for command in commands {
         acc = apply(acc, command);
@@ -29,7 +25,7 @@ fn run(seed: i64, commands: &Vec<Command>) -> i64 {
     acc
 }
 
-fn apply(acc: i64, command: &Command) -> i64 {
+fn apply(acc: isize, command: &Command) -> isize {
     if let Some(condition) = command.condition {
         match condition {
             Condition::LessThan(y) => {
@@ -58,7 +54,7 @@ mod part_1_tests {
 
     #[test_case(include_str!("_test.txt"), 3545)]
     #[test_case(include_str!("_input.txt"), 7647170)]
-    fn example_input(input: &str, expected: i64) {
+    fn example_input(input: &str, expected: isize) {
         assert_eq!(part_1(input), expected.into());
     }
 }
@@ -68,87 +64,75 @@ pub fn part_2(_input: &str) -> Solution {
     reverse_run(2026, &commands).into()
 }
 
-fn reverse_run(result: i64, commands: &Vec<Command>) -> u64 {
-    let mut state = SwitchingState::new(
-        File::options().read(true).write(true).open("a").unwrap(),
-        File::options().read(true).write(true).open("b").unwrap(),
-    );
-
-    state.next().set_len(0).unwrap();
-    state.current().set_len(0).unwrap();
-
-    let mut writer = BufWriter::new(state.current());
-    writer.write_all(&result.to_be_bytes()).unwrap();
-    writer.flush().unwrap();
-    drop(writer);
+fn reverse_run(result: isize, commands: &Vec<Command>) -> usize {
+    let mut state = SwitchingState::new(Vec::new(), Vec::new());
+    state.current().push(IRange::new(result, result));
 
     let mut remaining = commands.len();
     let mut time = SystemTime::now();
 
     for command in commands.iter().rev() {
-        let mut count = 0;
         let (current, next) = state.states();
+        println!(
+            "[{:#15?}] Remaining commands: {:3}, len: {}",
+            time.elapsed().unwrap(),
+            remaining,
+            current.iter().map(|range| range.len()).sum::<usize>()
+        );
+        time = SystemTime::now();
+        remaining -= 1;
 
-        current.rewind().unwrap();
-        next.rewind().unwrap();
-        next.set_len(0).unwrap();
-
-        let mut reader = BufReader::new(current);
-        let mut writer = BufWriter::new(next);
-
-        let mut buffer = [0u8; 8];
-        while reader.read_exact(&mut buffer).is_ok() {
-            let after = i64::from_be_bytes(buffer);
-
-            count += 1;
-
+        for &after in current.iter() {
             let before = match command.instruction {
                 Instruction::AddTo(x) => after - x,
-                Instruction::SubFrom(x) => x - after,
+                Instruction::SubFrom(x) => -after + x,
             };
 
             if let Some(condition) = command.condition {
                 match condition {
                     Condition::LessThan(y) => {
-                        if after >= y {
-                            writer.write_all(&after.to_be_bytes()).unwrap();
+                        match after.slice(y) {
+                            (_, Some(range)) => next.push(range),
+                            _ => (),
                         }
-
-                        if before < y {
-                            writer.write_all(&before.to_be_bytes()).unwrap();
+                        match before.slice(y) {
+                            (Some(range), _) => next.push(range),
+                            _ => (),
                         }
                     }
                     Condition::GreaterThan(y) => {
-                        if after <= y {
-                            writer.write_all(&after.to_be_bytes()).unwrap();
+                        match after.slice(y + 1) {
+                            (Some(range), _) => next.push(range),
+                            _ => (),
                         }
-
-                        if before > y {
-                            writer.write_all(&before.to_be_bytes()).unwrap();
+                        match before.slice(y + 1) {
+                            (_, Some(range)) => next.push(range),
+                            _ => (),
                         }
                     }
                 }
             } else {
-                writer.write_all(&before.to_be_bytes()).unwrap();
+                next.push(before);
             }
         }
-        writer.flush().unwrap();
-        drop(writer);
-        drop(reader);
 
-        println!(
-            "[{:#15?}] Remaining commands: {:3}, len: {}",
-            time.elapsed().unwrap(),
-            remaining,
-            count
-        );
-        time = SystemTime::now();
-        remaining -= 1;
-
-        state.switch();
+        current.clear();
+        next.sort_unstable();
+        let mut merge = next[0];
+        for i in 1..next.len() {
+            let range = next[i];
+            if merge.to + 1 == range.from {
+                merge.to = range.to;
+            } else {
+                current.push(merge);
+                merge = range;
+            }
+        }
+        current.push(merge);
+        next.clear();
     }
 
-    state.current().metadata().unwrap().len() / 8
+    state.current().iter().map(|range| range.len()).sum()
 }
 
 #[cfg(test)]
@@ -158,7 +142,7 @@ mod part_2_tests {
 
     #[test_case(include_str!("_test.txt"), 40)]
     #[test_case(include_str!("_input.txt"), 40)]
-    fn example_input(input: &str, expected: u64) {
+    fn example_input(input: &str, expected: usize) {
         assert_eq!(part_2(input), expected.into());
     }
 }
@@ -206,12 +190,12 @@ struct Command {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Instruction {
-    AddTo(i64),
-    SubFrom(i64),
+    AddTo(isize),
+    SubFrom(isize),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Condition {
-    LessThan(i64),
-    GreaterThan(i64),
+    LessThan(isize),
+    GreaterThan(isize),
 }

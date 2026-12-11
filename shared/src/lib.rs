@@ -180,4 +180,5 @@ pub mod math;
 pub mod misc;
 pub mod parse;
 pub mod points;
+pub mod range;
 pub mod solve;
