@@ -9,7 +9,7 @@ pub const _INPUT: &'static str = include_str!("_input.txt");
 pub fn part_1(_input: &str) -> Solution {
     let mut grid = parse(_input);
 
-    println!("{}", display_grid(&grid, 1));
+    //println!("{}", display_grid(&grid, 1));
 
     let mut queue = VecDeque::new();
 
@@ -64,7 +64,7 @@ pub fn part_1(_input: &str) -> Solution {
         }
     }
 
-    println!("{}", display_grid(&grid, 1));
+    //println!("{}", display_grid(&grid, 1));
 
     result.into()
 }

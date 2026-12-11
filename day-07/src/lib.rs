@@ -233,7 +233,6 @@ fn expand(instruction_lists: &mut Vec<Vec<Instruction>>) {
                                 if !instruction_lists[i]
                                     .contains(&Instruction::From(IPoint::zero(), x))
                                 {
-                                    dbg!("Found same");
                                     instruction_lists[i].push(Instruction::From(IPoint::zero(), x));
                                     instruction_lists[x].push(Instruction::From(IPoint::zero(), i));
                                 }
@@ -241,7 +240,6 @@ fn expand(instruction_lists: &mut Vec<Vec<Instruction>>) {
                                 if !instruction_lists[b]
                                     .contains(&Instruction::From(IPoint::zero(), c))
                                 {
-                                    dbg!("Found same");
                                     instruction_lists[b].push(Instruction::From(IPoint::zero(), c));
                                     instruction_lists[c].push(Instruction::From(IPoint::zero(), b));
                                 }
