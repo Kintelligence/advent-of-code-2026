@@ -1,4 +1,4 @@
-use std::collections::{BinaryHeap, HashMap, VecDeque};
+use std::collections::{BinaryHeap, HashMap};
 
 use shared::{
     grid::Grid,
@@ -23,9 +23,9 @@ pub fn part_1(_input: &str) -> Solution {
             let mut visited = Grid::same_size_with(&grid, false);
             if let Some(goal) = find_goal(robot, &grid, &mut visited) {
                 let path = to_path_grid(&grid);
-                if let Some(count) = path_find(robot, goal, &path) {
-                    sum += count;
-                }
+                let mut costs = Grid::same_size_with(&path, usize::MAX);
+                fill_cost_grid(goal, 0, &path, &mut costs);
+                sum += costs[robot];
             }
         }
         result *= sum;
@@ -44,27 +44,16 @@ fn to_path_grid(grid: &Grid<Tile>) -> Grid<bool> {
     path
 }
 
-fn path_find(from: Point, to: Point, grid: &Grid<bool>) -> Option<usize> {
-    let mut costs = Grid::same_size_with(grid, usize::MAX);
-    costs[from] = 0;
-    let mut queue = VecDeque::new();
-    queue.push_back(from);
+fn fill_cost_grid(point: Point, cost: usize, grid: &Grid<bool>, costs: &mut Grid<usize>) {
+    costs[point] = cost;
 
-    while let Some(point) = queue.pop_front() {
-        let cost = costs[point];
-        for neighbour in grid.adjacent_four(point) {
-            if neighbour == to {
-                return Some(cost + 1);
-            }
-
-            if grid[neighbour] && costs[neighbour] > cost + 1 {
-                costs[neighbour] = cost + 1;
-                queue.push_back(neighbour);
+    for direction in CARDINALS {
+        if let Some(neighbour) = grid.go_if_true(point, direction) {
+            if costs[neighbour] == usize::MAX {
+                fill_cost_grid(neighbour, cost + 1, grid, costs);
             }
         }
     }
-
-    Option::None
 }
 
 fn find_robots(grid: &Grid<Tile>) -> Vec<Point> {
@@ -180,8 +169,12 @@ pub fn part_2(_input: &str) -> Solution {
         }
 
         let path = to_path_grid(&grid);
-        if let Some(cost) = broadcast_find(robots, goals, &path) {
-            println!("Broadcast costs: {}", cost);
+        let mut costs = Grid::same_size_with(&path, usize::MAX);
+        for &goal in goals.iter() {
+            fill_cost_grid(goal, 0, &path, &mut costs);
+        }
+
+        if let Some(cost) = broadcast_find(robots, goals, &path, &costs) {
             result *= cost;
         }
     }
@@ -212,8 +205,8 @@ impl Ord for Item {
 }
 
 impl Item {
-    pub fn from(points: Vec<Point>, tos: &Vec<Point>, cost: usize) -> Self {
-        let estimate = dists(&points, tos) + cost;
+    pub fn from(points: Vec<Point>, cost: usize, estimates: &Grid<usize>) -> Self {
+        let estimate = dists(&points, estimates) + cost;
         Item {
             estimate,
             points,
@@ -222,40 +215,53 @@ impl Item {
     }
 }
 
-fn broadcast_find(froms: Vec<Point>, tos: Vec<Point>, grid: &Grid<bool>) -> Option<usize> {
+fn broadcast_find(
+    froms: Vec<Point>,
+    tos: Vec<Point>,
+    grid: &Grid<bool>,
+    estimates: &Grid<usize>,
+) -> Option<usize> {
     let mut costs: HashMap<u128, usize> = HashMap::new();
     let mut queue: BinaryHeap<Item> = BinaryHeap::new();
 
     costs.insert(to_hash(&froms, &grid), 0);
-    queue.push(Item::from(froms, &tos, 0));
+    queue.push(Item::from(froms, 0, &estimates));
+
+    let goal = to_hash(&tos, &grid);
 
     while let Some(item) = queue.pop() {
-        if item.cost > costs[&to_hash(&item.points, &grid)] {
+        let hash = to_hash(&item.points, &grid);
+        if item.cost > costs[&hash] {
             continue;
         }
 
-        if item.points == tos {
+        if hash == goal {
             return Some(item.cost);
         }
 
         for direction in CARDINALS {
             let mut nexts = Vec::new();
+            let mut moved = false;
             for &point in item.points.iter() {
                 if let Some(next) = grid.go_if_true(point, direction) {
                     nexts.push(next);
+                    moved = true;
                 } else {
                     nexts.push(point);
                 }
             }
 
-            let hash = to_hash(&nexts, &grid);
+            if !moved {
+                continue;
+            }
 
-            if let Some(&next_cost) = costs.get(&hash)
-                && next_cost < item.cost + 1
+            let next_hash = to_hash(&nexts, &grid);
+            if let Some(&next_cost) = costs.get(&next_hash)
+                && next_cost <= item.cost + 1
             {
             } else {
-                costs.insert(hash, item.cost + 1);
-                queue.push(Item::from(nexts, &tos, item.cost + 1));
+                costs.insert(next_hash, item.cost + 1);
+                queue.push(Item::from(nexts, item.cost + 1, &estimates));
             }
         }
     }
@@ -263,13 +269,8 @@ fn broadcast_find(froms: Vec<Point>, tos: Vec<Point>, grid: &Grid<bool>) -> Opti
     Option::None
 }
 
-fn dists(froms: &Vec<Point>, tos: &Vec<Point>) -> usize {
-    froms
-        .iter()
-        .zip(tos.iter())
-        .map(|(&from, &to)| from.distance_to(to))
-        .min()
-        .unwrap_or(1)
+fn dists(points: &Vec<Point>, estimates: &Grid<usize>) -> usize {
+    points.iter().map(|&point| estimates[point]).max().unwrap()
 }
 
 fn to_hash(points: &Vec<Point>, grid: &Grid<bool>) -> u128 {
