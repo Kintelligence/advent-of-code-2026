@@ -9,8 +9,6 @@ pub const _INPUT: &'static str = include_str!("_input.txt");
 pub fn part_1(_input: &str) -> Solution {
     let mut grid = parse(_input);
 
-    //println!("{}", display_grid(&grid, 1));
-
     let mut queue = VecDeque::new();
 
     for point in grid.points() {
@@ -64,8 +62,6 @@ pub fn part_1(_input: &str) -> Solution {
         }
     }
 
-    //println!("{}", display_grid(&grid, 1));
-
     result.into()
 }
 
@@ -96,51 +92,32 @@ fn parse(input: &str) -> Grid<Tile> {
     Grid::from(vec, height)
 }
 
-fn to_display(connections: u8) -> char {
-    for i in 0..CONNECTIONS.len() {
-        if connections == CONNECTIONS[i] {
-            return DISPLAYS[i];
-        }
-    }
-    panic!()
-}
-
-fn display_grid(grid: &Grid<Tile>, unit_width: usize) -> String {
-    let mut str = String::new();
-    for y in 0..grid.height {
-        str.push_str(&format!("{:3} ", y % 1000));
-        for x in 0..grid.width {
-            let display = match grid[(x, y)] {
-                Tile::Obstacle => '#',
-                Tile::Empty => '.',
-                Tile::Trace(connections) => to_display(connections),
-            };
-            str.push_str(&format!("{:width$} ", display, width = unit_width,));
-        }
-        str.push('\n');
-    }
-    str.push_str("    ");
-    for x in 0..grid.width {
-        str.push_str(&format!(
-            "{:<width$} ",
-            x % (10usize.pow(unit_width as u32)),
-            width = unit_width,
-        ));
-    }
-
-    str.push('\n');
-    str
-}
-
 const CONNECTIONS: [u8; 6] = [0b0101, 0b1010, 0b0110, 0b1100, 0b0011, 0b1001];
-const DISPLAYS: [char; 6] = ['│', '─', '┌', '┐', '└', '┘'];
 const COSTS: [usize; 6] = [2, 3, 5, 7, 11, 13];
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone)]
 enum Tile {
     Obstacle,
     Empty,
     Trace(u8),
+}
+
+impl std::fmt::Debug for Tile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Obstacle => write!(f, "#"),
+            Self::Empty => write!(f, "."),
+            Self::Trace(connections) => match connections {
+                0b0101 => write!(f, "│"),
+                0b1010 => write!(f, "─"),
+                0b0110 => write!(f, "┌"),
+                0b1100 => write!(f, "┐"),
+                0b0011 => write!(f, "└"),
+                0b1001 => write!(f, "┘"),
+                _ => write!(f, "?"),
+            },
+        }
+    }
 }
 
 #[cfg(test)]
