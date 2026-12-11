@@ -1,7 +1,4 @@
-use std::time::SystemTime;
-
 use shared::{
-    misc::switching_state::SwitchingState,
     parse::{Parsable, ParsableWith},
     range::IRange,
     *,
@@ -65,23 +62,11 @@ pub fn part_2(_input: &str) -> Solution {
 }
 
 fn reverse_run(result: isize, commands: &Vec<Command>) -> usize {
-    let mut state = SwitchingState::new(Vec::new(), Vec::new());
-    state.current().push(IRange::new(result, result));
-
-    let mut remaining = commands.len();
-    let mut time = SystemTime::now();
+    let mut current = Vec::new();
+    let mut next = Vec::new();
+    current.push(IRange::new(result, result));
 
     for command in commands.iter().rev() {
-        let (current, next) = state.states();
-        println!(
-            "[{:#15?}] Remaining commands: {:3}, len: {}",
-            time.elapsed().unwrap(),
-            remaining,
-            current.iter().map(|range| range.len()).sum::<usize>()
-        );
-        time = SystemTime::now();
-        remaining -= 1;
-
         for &after in current.iter() {
             let before = match command.instruction {
                 Instruction::AddTo(x) => after - x,
@@ -132,7 +117,7 @@ fn reverse_run(result: isize, commands: &Vec<Command>) -> usize {
         next.clear();
     }
 
-    state.current().iter().map(|range| range.len()).sum()
+    current.iter().map(|range| range.len()).sum()
 }
 
 #[cfg(test)]
