@@ -113,12 +113,7 @@ fn reverse_run(result: isize, commands: &Vec<Command>) -> usize {
                 merge = range;
             }
         }
-
         current.push(merge);
-
-        dbg!(&next);
-        dbg!(&current);
-
         next.clear();
     }
 

@@ -1,6 +1,6 @@
 use std::ops::{Add, Neg, Sub};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct IRange {
     pub from: isize,
     pub to: isize,
@@ -64,5 +64,11 @@ impl Neg for IRange {
 
     fn neg(self) -> Self::Output {
         IRange::new(-self.from, -self.to)
+    }
+}
+
+impl std::fmt::Debug for IRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "[ {} ..= {} ]", self.from, self.to)
     }
 }
