@@ -1,3 +1,4 @@
+pub mod connections;
 pub mod directions;
 pub mod iline;
 pub mod ipoint;
