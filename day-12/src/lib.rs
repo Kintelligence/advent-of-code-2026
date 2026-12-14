@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 
 use fxhash::FxHashMap as HashMap;
-use fxhash::FxHashSet as HashSet;
 use shared::grid::edges::{EdgeGridTranslator, OuterEdge};
 use shared::points::directions::Direction::East;
 use shared::points::directions::Direction::West;
@@ -16,9 +15,11 @@ pub fn part_1(_input: &str) -> Solution {
     let rooms = parse(_input);
 
     let mut warehouse = Warehouse::new(rooms);
-    warehouse.fill_recursive_paths(9);
+    warehouse.fill_paths_to_level(8);
 
-    warehouse.rooms[&'T'].paths[9]
+    let paths = warehouse.find_paths_on_level('T', 9);
+
+    paths
         .iter()
         .filter(|path| path.contains(East) && path.contains(West))
         .map(|path| path.cost - 1)
@@ -152,8 +153,8 @@ impl Room {
                         from: edges[i].0,
                         to: edges[n].0,
                         cost,
-                        from_index: width / 2,
-                        to_index: width / 2,
+                        from_index: 0,
+                        to_index: 0,
                     });
                 }
             }
@@ -247,10 +248,10 @@ impl Warehouse {
         }
     }
 
-    pub fn fill_recursive_paths(&mut self, levels: usize) {
+    pub fn fill_paths_to_level(&mut self, levels: usize) {
         for level in 1..=levels {
             for &id in self.keys.iter() {
-                let paths = self.find_recursive_paths(id, level);
+                let paths = self.find_paths_on_level(id, level);
                 self.rooms
                     .entry(id)
                     .and_modify(|room| room.paths.push(paths));
@@ -258,43 +259,46 @@ impl Warehouse {
         }
     }
 
-    fn expand_index(&self, edge: OuterEdge, index: usize) -> usize {
+    fn expand_index(&self, edge: OuterEdge, index: usize, level: usize) -> usize {
+        let exp = (level - 1) as u32;
         match edge.from {
-            Direction::North => index + self.width * edge.index,
-            Direction::East => index + self.height * edge.index,
-            Direction::South => index + self.width * edge.index,
-            Direction::West => index + self.height * edge.index,
+            Direction::North => index + self.width.pow(exp) * edge.index,
+            Direction::East => index + self.height.pow(exp) * edge.index,
+            Direction::South => index + self.width.pow(exp) * edge.index,
+            Direction::West => index + self.height.pow(exp) * edge.index,
             _ => panic!("invalid edge from"),
         }
     }
 
-    fn find_recursive_paths(&self, id: char, level: usize) -> Vec<Path> {
+    pub fn find_paths_on_level(&self, id: char, level: usize) -> Vec<Path> {
         let mut recursive_paths = Vec::new();
 
         let grid = &self.rooms[&id].room.recursive;
         let translator = EdgeGridTranslator::from(grid);
 
-        let mut edges = HashSet::default();
+        let mut edges = Vec::new();
         for edge in grid.outer_edges() {
             for path in self.rooms[&grid[edge.point]].paths[level - 1].iter() {
                 if path.from == edge.from {
-                    edges.insert((edge, path.from_index));
+                    edges.push((edge, path.from_index));
                 }
                 if path.to == edge.from {
-                    edges.insert((edge, path.to_index));
+                    edges.push((edge, path.to_index));
                 }
             }
         }
-        let edges: Vec<&(OuterEdge, usize)> = edges.iter().collect();
+
+        edges.sort_unstable();
+        edges.dedup();
 
         for i in 0..edges.len() - 1 {
-            let &(from_edge, from_index) = edges[i];
+            let (from_edge, from_index) = edges[i];
 
             let costs =
                 self.fill_recursive_costs(from_edge, from_index, level - 1, grid, &translator);
 
             for n in i + 1..edges.len() {
-                let &(to_edge, to_index) = edges[n];
+                let (to_edge, to_index) = edges[n];
 
                 if let Some(&cost) = costs.get(&(
                     translator.translate_point(to_edge.point, to_edge.from),
@@ -304,8 +308,8 @@ impl Warehouse {
                         from: from_edge.from,
                         to: to_edge.from,
                         cost: cost,
-                        from_index: self.expand_index(from_edge, from_index),
-                        to_index: self.expand_index(to_edge, to_index),
+                        from_index: self.expand_index(from_edge, from_index, level),
+                        to_index: self.expand_index(to_edge, to_index, level),
                     });
                 }
             }
