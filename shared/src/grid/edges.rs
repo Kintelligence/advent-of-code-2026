@@ -1,10 +1,12 @@
+use std::hash::Hash;
+
 use crate::{
     grid::{
         Grid,
         edges::Orientation::{Horizontal, Vertical},
     },
     points::{
-        directions::Direction::{self, North, West},
+        directions::Direction::{self, East, North, South, West},
         point::Point,
     },
 };
@@ -13,37 +15,6 @@ pub struct EdgeGrid<T> {
     width: usize,
     height: usize,
     edges: Vec<T>,
-}
-
-pub struct EdgeGridTranslator {
-    width: usize,
-    height: usize,
-}
-
-impl EdgeGridTranslator {
-    pub fn from<TGrid>(grid: &Grid<TGrid>) -> Self {
-        let height = grid.height;
-        let width = grid.width;
-        EdgeGridTranslator { height, width }
-    }
-
-    pub fn new(height: usize, width: usize) -> Self {
-        EdgeGridTranslator { height, width }
-    }
-
-    pub fn translate_point(&self, point: Point, direction: Direction) -> usize {
-        self.translate_index(point.x, point.y, direction)
-    }
-
-    pub fn translate_index(&self, x: usize, y: usize, direction: Direction) -> usize {
-        match direction {
-            Direction::North => (self.width + 1) * self.height + y * (self.width) + x,
-            Direction::East => y * (self.width + 1) + x + 1,
-            Direction::South => (self.width + 1) * self.height + (y + 1) * (self.width) + x,
-            Direction::West => y * (self.width + 1) + x,
-            _ => panic!("unsuported direction"),
-        }
-    }
 }
 
 impl<T: Clone> EdgeGrid<T> {
@@ -157,6 +128,22 @@ where
     }
 }
 
+impl<T> std::ops::Index<Edge> for EdgeGrid<T> {
+    fn index(&self, index: Edge) -> &T {
+        self.edges
+            .index(self.get_index(index.point.x, index.point.y, index.from))
+    }
+
+    type Output = T;
+}
+
+impl<T> std::ops::IndexMut<Edge> for EdgeGrid<T> {
+    fn index_mut(&mut self, index: Edge) -> &mut T {
+        self.edges
+            .index_mut(self.get_index(index.point.x, index.point.y, index.from))
+    }
+}
+
 impl<T> std::ops::Index<(Point, Direction)> for EdgeGrid<T> {
     fn index(&self, index: (Point, Direction)) -> &T {
         self.edges
@@ -164,6 +151,13 @@ impl<T> std::ops::Index<(Point, Direction)> for EdgeGrid<T> {
     }
 
     type Output = T;
+}
+
+impl<T> std::ops::IndexMut<(Point, Direction)> for EdgeGrid<T> {
+    fn index_mut(&mut self, index: (Point, Direction)) -> &mut T {
+        self.edges
+            .index_mut(self.get_index(index.0.x, index.0.y, index.1))
+    }
 }
 
 impl<T> std::ops::Index<(usize, usize, Direction)> for EdgeGrid<T> {
@@ -174,10 +168,10 @@ impl<T> std::ops::Index<(usize, usize, Direction)> for EdgeGrid<T> {
     type Output = T;
 }
 
-impl<T> std::ops::IndexMut<(Point, Direction)> for EdgeGrid<T> {
-    fn index_mut(&mut self, index: (Point, Direction)) -> &mut T {
+impl<T> std::ops::IndexMut<(usize, usize, Direction)> for EdgeGrid<T> {
+    fn index_mut(&mut self, index: (usize, usize, Direction)) -> &mut T {
         self.edges
-            .index_mut(self.get_index(index.0.x, index.0.y, index.1))
+            .index_mut(self.get_index(index.0, index.1, index.2))
     }
 }
 
@@ -203,27 +197,51 @@ impl Orientation {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy, Eq)]
 pub struct Edge {
-    pub orientation: Orientation,
-    pub before: Option<Point>,
-    pub after: Option<Point>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct OuterEdge {
     pub point: Point,
-    pub index: usize,
     pub from: Direction,
 }
 
-impl std::fmt::Debug for OuterEdge {
+impl Edge {
+    pub fn normalized_tuple(&self) -> (Point, Direction) {
+        match self.from {
+            East => (self.point.right(), West),
+            South => (self.point.down(), North),
+            _ => (self.point, self.from),
+        }
+    }
+}
+
+impl PartialEq for Edge {
+    fn eq(&self, other: &Self) -> bool {
+        self.normalized_tuple().eq(&other.normalized_tuple())
+    }
+}
+
+impl PartialOrd for Edge {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Edge {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.normalized_tuple().cmp(&other.normalized_tuple())
+    }
+}
+
+impl Hash for Edge {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let (point, from) = self.normalized_tuple();
+        point.hash(state);
+        from.hash(state);
+    }
+}
+
+impl std::fmt::Debug for Edge {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "({}, {}): {}, {}",
-            self.point.x, self.point.y, self.from, self.index
-        )
+        write!(f, "({}, {}): {}", self.point.x, self.point.y, self.from)
     }
 }
 
@@ -250,15 +268,17 @@ impl Iterator for Edges {
                 self.y = 0;
                 self.orientation = Vertical;
             } else {
-                return Some(Edge {
-                    orientation: self.orientation,
-                    before: Some(Point::new(self.x, self.y)),
-                    after: if self.x == self.width {
-                        None
-                    } else {
-                        Some(Point::new(self.x + 1, self.y))
-                    },
-                });
+                if self.x == self.width {
+                    return Some(Edge {
+                        from: East,
+                        point: Point::new(self.x - 1, self.y),
+                    });
+                } else {
+                    return Some(Edge {
+                        from: West,
+                        point: Point::new(self.x, self.y),
+                    });
+                }
             }
         }
 
@@ -271,15 +291,17 @@ impl Iterator for Edges {
             return None;
         }
 
-        return Some(Edge {
-            orientation: self.orientation,
-            before: Some(Point::new(self.x, self.y)),
-            after: if self.y == self.height {
-                None
-            } else {
-                Some(Point::new(self.x, self.y + 1))
-            },
-        });
+        if self.y == self.height {
+            return Some(Edge {
+                from: South,
+                point: Point::new(self.x, self.y - 1),
+            });
+        } else {
+            return Some(Edge {
+                from: North,
+                point: Point::new(self.x, self.y),
+            });
+        }
     }
 }
 
@@ -291,7 +313,7 @@ pub struct OuterEdges {
 }
 
 impl Iterator for OuterEdges {
-    type Item = OuterEdge;
+    type Item = Edge;
 
     fn next(&mut self) -> Option<Self::Item> {
         match (self.i, self.direction) {
@@ -314,25 +336,21 @@ impl Iterator for OuterEdges {
         }
 
         let edge = match self.direction {
-            Direction::North => OuterEdge {
+            Direction::North => Edge {
                 from: self.direction,
                 point: Point::new(self.i, 0),
-                index: self.i,
             },
-            Direction::East => OuterEdge {
+            Direction::East => Edge {
                 from: self.direction,
                 point: Point::new(self.width - 1, self.i),
-                index: self.i,
             },
-            Direction::South => OuterEdge {
+            Direction::South => Edge {
                 from: self.direction,
                 point: Point::new(self.i, self.height - 1),
-                index: self.i,
             },
-            Direction::West => OuterEdge {
+            Direction::West => Edge {
                 from: self.direction,
                 point: Point::new(0, self.i),
-                index: self.i,
             },
             _ => return Option::None,
         };
@@ -340,31 +358,5 @@ impl Iterator for OuterEdges {
         self.i += 1;
 
         Some(edge)
-    }
-}
-
-#[cfg(test)]
-mod edge_grid_translator_tests {
-    use crate::{grid::edges::EdgeGridTranslator, points::directions::Direction};
-    use test_case::test_case;
-
-    #[test_case(3, 3, 0, 0, Direction::West, 0)]
-    #[test_case(3, 3, 1, 0, Direction::West, 1)]
-    #[test_case(3, 3, 0, 0, Direction::East, 1)]
-    #[test_case(3, 3, 0, 0, Direction::North, 12)]
-    #[test_case(3, 3, 0, 0, Direction::South, 15)]
-    #[test_case(3, 3, 0, 1, Direction::South, 18)]
-    #[test_case(3, 3, 0, 1, Direction::South, 18)]
-    #[test_case(3, 3, 0, 2, Direction::South, 21)]
-    fn example_input(
-        height: usize,
-        width: usize,
-        x: usize,
-        y: usize,
-        direction: Direction,
-        expected: usize,
-    ) {
-        let translator = EdgeGridTranslator::new(height, width);
-        assert_eq!(translator.translate_index(x, y, direction), expected);
     }
 }

@@ -1,7 +1,5 @@
-use std::collections::VecDeque;
-
 use fxhash::FxHashMap as HashMap;
-use shared::grid::edges::{EdgeGridTranslator, OuterEdge};
+use shared::grid::edges::Edge;
 use shared::points::directions::Direction::East;
 use shared::points::directions::Direction::West;
 use shared::points::directions::{CARDINALS, Direction};
@@ -259,13 +257,13 @@ impl Warehouse {
         }
     }
 
-    fn expand_index(&self, edge: OuterEdge, index: usize, level: usize) -> usize {
+    fn expand_index(&self, edge: Edge, index: usize, level: usize) -> usize {
         let exp = (level - 1) as u32;
         match edge.from {
-            Direction::North => index + self.width.pow(exp) * edge.index,
-            Direction::East => index + self.height.pow(exp) * edge.index,
-            Direction::South => index + self.width.pow(exp) * edge.index,
-            Direction::West => index + self.height.pow(exp) * edge.index,
+            Direction::North => index + self.width.pow(exp) * edge.point.x,
+            Direction::East => index + self.height.pow(exp) * edge.point.y,
+            Direction::South => index + self.width.pow(exp) * edge.point.x,
+            Direction::West => index + self.height.pow(exp) * edge.point.y,
             _ => panic!("invalid edge from"),
         }
     }
@@ -274,7 +272,6 @@ impl Warehouse {
         let mut recursive_paths = Vec::new();
 
         let grid = &self.rooms[&id].room.recursive;
-        let translator = EdgeGridTranslator::from(grid);
 
         let mut edges = Vec::new();
         for edge in grid.outer_edges() {
@@ -294,16 +291,12 @@ impl Warehouse {
         for i in 0..edges.len() - 1 {
             let (from_edge, from_index) = edges[i];
 
-            let costs =
-                self.fill_recursive_costs(from_edge, from_index, level - 1, grid, &translator);
+            let costs = self.fill_recursive_costs(from_edge, from_index, level - 1, grid);
 
             for n in i + 1..edges.len() {
                 let (to_edge, to_index) = edges[n];
 
-                if let Some(&cost) = costs.get(&(
-                    translator.translate_point(to_edge.point, to_edge.from),
-                    to_index,
-                )) {
+                if let Some(&cost) = costs.get(&(to_edge, to_index)) {
                     recursive_paths.push(Path {
                         from: from_edge.from,
                         to: to_edge.from,
@@ -320,45 +313,47 @@ impl Warehouse {
 
     fn fill_recursive_costs(
         &self,
-        edge: OuterEdge,
+        edge: Edge,
         index: usize,
         level: usize,
         grid: &Grid<char>,
-        translator: &EdgeGridTranslator,
-    ) -> HashMap<(usize, usize), usize> {
+    ) -> HashMap<(Edge, usize), usize> {
         let mut costs = HashMap::default();
-        let mut queue = VecDeque::new();
+        let mut queue = Vec::new();
 
-        costs.insert(
-            (translator.translate_point(edge.point, edge.from), index),
-            0,
-        );
-        queue.push_back((edge.point, edge.from, index, 0));
+        costs.insert((edge, index), 0);
+        queue.push((edge, index, 0));
 
-        while let Some((point, from, index, cost)) = queue.pop_front() {
-            if let Some(&previous_cost) =
-                costs.get(&(translator.translate_point(point, from), index))
+        while let Some((edge, index, cost)) = queue.pop() {
+            if let Some(&previous_cost) = costs.get(&(edge, index))
                 && previous_cost < cost
             {
                 continue;
             }
 
-            for &path in self.rooms[&grid[point]].paths[level].iter() {
-                if let Some((to, to_index)) = path.go(from, index) {
-                    if let Some(&previous_cost) =
-                        costs.get(&(translator.translate_point(point, to), to_index))
+            for &path in self.rooms[&grid[edge.point]].paths[level].iter() {
+                if let Some((to, to_index)) = path.go(edge.from, index) {
+                    let next_edge = Edge {
+                        point: edge.point,
+                        from: to,
+                    };
+                    if let Some(&previous_cost) = costs.get(&(next_edge, to_index))
                         && previous_cost <= cost + path.cost
                     {
                         continue;
                     }
 
-                    costs.insert(
-                        (translator.translate_point(point, to), to_index),
-                        cost + path.cost,
-                    );
+                    costs.insert((next_edge, to_index), cost + path.cost);
 
-                    if let Some(next_point) = grid.go(point, to) {
-                        queue.push_back((next_point, to.reverse(), to_index, cost + path.cost));
+                    if let Some(next_point) = grid.go(edge.point, to) {
+                        queue.push((
+                            Edge {
+                                point: next_point,
+                                from: to.reverse(),
+                            },
+                            to_index,
+                            cost + path.cost,
+                        ));
                     }
                 }
             }
