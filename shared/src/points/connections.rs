@@ -11,7 +11,7 @@ pub const CONNECTIONS: [Connection; 6] = [
     Connection::SouthWest,
 ];
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Debug, Clone, Copy)]
+#[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 pub enum Connection {
     NorthEast = 0,
     NorthSouth = 1,
@@ -107,6 +107,23 @@ impl Connection {
 }
 
 impl std::fmt::Display for Connection {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}",
+            match self {
+                Connection::NorthSouth => "│",
+                Connection::EastWest => "─",
+                Connection::NorthEast => "└",
+                Connection::EastSouth => "┌",
+                Connection::SouthWest => "┐",
+                Connection::NorthWest => "┘",
+            }
+        )
+    }
+}
+
+impl std::fmt::Debug for Connection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
