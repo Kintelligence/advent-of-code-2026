@@ -288,22 +288,24 @@ impl Warehouse {
         edges.sort_unstable();
         edges.dedup();
 
-        for i in 0..edges.len() - 1 {
-            let (from_edge, from_index) = edges[i];
+        if edges.len() > 1 {
+            for i in 0..edges.len() - 1 {
+                let (from_edge, from_index) = edges[i];
 
-            let costs = self.fill_recursive_costs(from_edge, from_index, level - 1, grid);
+                let costs = self.fill_recursive_costs(from_edge, from_index, level - 1, grid);
 
-            for n in i + 1..edges.len() {
-                let (to_edge, to_index) = edges[n];
+                for n in i + 1..edges.len() {
+                    let (to_edge, to_index) = edges[n];
 
-                if let Some(&cost) = costs.get(&(to_edge, to_index)) {
-                    recursive_paths.push(Path {
-                        from: from_edge.from,
-                        to: to_edge.from,
-                        cost: cost,
-                        from_index: self.expand_index(from_edge, from_index, level),
-                        to_index: self.expand_index(to_edge, to_index, level),
-                    });
+                    if let Some(&cost) = costs.get(&(to_edge, to_index)) {
+                        recursive_paths.push(Path {
+                            from: from_edge.from,
+                            to: to_edge.from,
+                            cost: cost,
+                            from_index: self.expand_index(from_edge, from_index, level),
+                            to_index: self.expand_index(to_edge, to_index, level),
+                        });
+                    }
                 }
             }
         }
